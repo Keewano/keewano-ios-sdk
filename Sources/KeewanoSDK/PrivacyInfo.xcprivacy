@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Apple privacy manifest for the Keewano iOS SDK.
+
+  Two halves, and they answer different questions:
+
+  * NSPrivacyAccessedAPITypes is about *which listed APIs the SDK calls*, regardless of why. Both
+    entries below are incidental to a feature rather than the point of one, so if the call site goes
+    away the declaration should go with it — see the comments on each.
+  * NSPrivacyCollectedDataTypes is about *what leaves the device*. Everything the SDK sends carries
+    the install id in the `K-InstallId` header, so every type here is declared as linked to the user —
+    and none of it is tracking, so every entry sets NSPrivacyCollectedDataTypeTracking to false.
+
+  Ships in all three distribution channels: SwiftPM (`resources:` in Package.swift), CocoaPods
+  (`s.resource_bundles` in KeewanoSDK.podspec) and, once the framework target exists, at the root of
+  the XCFramework. Adding it to only one of them means the other consumers silently ship without it.
+-->
+<plist version="1.0">
+<dict>
+	<!--
+	  The SDK does not track as App Tracking Transparency defines it: it sends only to the ingress the
+	  integrating app configures, references neither ASIdentifierManager nor identifierForVendor, and
+	  joins nothing with third-party sources. Revisit only if that changes downstream — data shared
+	  with a broker, or used for advertising across apps and sites owned by other companies.
+
+	  NSPrivacyTrackingDomains stays empty as a consequence, and note that it must: the key is an
+	  enforcement list, not a disclosure one. iOS blocks requests to any domain named here unless the
+	  user has granted ATT, so listing the ingress host would make uploads fail for every integrator
+	  that does not prompt — which, with tracking false, is all of them.
+	-->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array>
+		<!-- Screens, taps, sessions, onboarding milestones, A/B assignment, custom events. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<!-- reportInAppPurchase / reportSubscriptionRevenue / reportAdRevenue: product ids and amounts. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePurchaseHistory</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<!-- Uncaught exceptions, plus MetricKit crash diagnostics from previous launches. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeCrashData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<!-- MetricKit hang, CPU-exception and disk-write-exception diagnostics. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePerformanceData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<!-- logError() messages, and the device/OS/RAM/screen facts reported at launch. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherDiagnosticData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<!--
+		  Covers both the app-supplied id from setUserId() and the SDK's own install id.
+
+		  The install id is a random GUID minted on first launch: it is not IDFA or IDFV, does not
+		  survive a reinstall and is not shared with other apps. It is declared here rather than as
+		  NSPrivacyCollectedDataTypeDeviceID because it identifies an install, not a device — but it is
+		  durable and pseudonymous, so leaving it undeclared would be under-declaring.
+		-->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+	</array>
+
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<!--
+		  DispatchTime.now().uptimeNanoseconds (mach_absolute_time) in KEventDispatcher's send loop,
+		  used to time the flush interval. 35F9.1 is exactly that: measuring elapsed time between
+		  events inside the app. A monotonic clock is required here — the wall clock can jump.
+		-->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+		<!--
+		  FileManager.attributesOfItem(atPath:) in KEventDispatcher.loadUnsentBatchesList, to total the
+		  size of pending .kwub batches against the 50 MB disk cap. Only the size is read, but the API
+		  is on Apple's list whichever key you take from it, and stat(2) is on the same list — so there
+		  is no unlisted way to size a file. All paths are inside the app container.
+		-->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

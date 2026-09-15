@@ -1,0 +1,269 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		F6F2A0A63046FC7B00FF86A0 /* KeewanoCustomEvents.Generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6F2A0A53046FC7A00FF86A0 /* KeewanoCustomEvents.Generated.swift */; };
+		KEEWAN000000000000000004 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = KEEWAN000000000000000001 /* AppDelegate.swift */; };
+		KEEWAN000000000000000005 /* SampleViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = KEEWAN000000000000000002 /* SampleViewController.swift */; };
+		KEEWAN000000000000000008 /* KeewanoSDK in Frameworks */ = {isa = PBXBuildFile; productRef = KEEWAN000000000000000007 /* KeewanoSDK */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F6F2A0A53046FC7A00FF86A0 /* KeewanoCustomEvents.Generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeewanoCustomEvents.Generated.swift; sourceTree = "<group>"; };
+		KEEWAN000000000000000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		KEEWAN000000000000000002 /* SampleViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleViewController.swift; sourceTree = "<group>"; };
+		KEEWAN000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		KEEWAN00000000000000000C /* KeewanoSample.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KeewanoSample.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		KEEWAN000000000000000010 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				KEEWAN000000000000000008 /* KeewanoSDK in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		KEEWAN000000000000000009 = {
+			isa = PBXGroup;
+			children = (
+				KEEWAN00000000000000000A /* KeewanoSample */,
+				KEEWAN00000000000000000B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		KEEWAN00000000000000000A /* KeewanoSample */ = {
+			isa = PBXGroup;
+			children = (
+				F6F2A0A53046FC7A00FF86A0 /* KeewanoCustomEvents.Generated.swift */,
+				KEEWAN000000000000000001 /* AppDelegate.swift */,
+				KEEWAN000000000000000002 /* SampleViewController.swift */,
+				KEEWAN000000000000000003 /* Info.plist */,
+			);
+			path = KeewanoSample;
+			sourceTree = "<group>";
+		};
+		KEEWAN00000000000000000B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				KEEWAN00000000000000000C /* KeewanoSample.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		KEEWAN00000000000000000D /* KeewanoSample */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = KEEWAN000000000000000013 /* Build configuration list for PBXNativeTarget "KeewanoSample" */;
+			buildPhases = (
+				KEEWAN00000000000000000F /* Sources */,
+				KEEWAN000000000000000010 /* Frameworks */,
+				KEEWAN000000000000000011 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KeewanoSample;
+			packageProductDependencies = (
+				KEEWAN000000000000000007 /* KeewanoSDK */,
+			);
+			productName = KeewanoSample;
+			productReference = KEEWAN00000000000000000C /* KeewanoSample.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		KEEWAN00000000000000000E /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2660;
+				LastUpgradeCheck = 2660;
+				TargetAttributes = {
+					KEEWAN00000000000000000D = {
+						CreatedOnToolsVersion = 26.6;
+					};
+				};
+			};
+			buildConfigurationList = KEEWAN000000000000000012 /* Build configuration list for PBXProject "KeewanoSample" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = KEEWAN000000000000000009;
+			packageReferences = (
+				KEEWAN000000000000000006 /* XCLocalSwiftPackageReference ".." */,
+			);
+			productRefGroup = KEEWAN00000000000000000B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				KEEWAN00000000000000000D /* KeewanoSample */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		KEEWAN000000000000000011 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		KEEWAN00000000000000000F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				KEEWAN000000000000000004 /* AppDelegate.swift in Sources */,
+				KEEWAN000000000000000005 /* SampleViewController.swift in Sources */,
+				F6F2A0A63046FC7B00FF86A0 /* KeewanoCustomEvents.Generated.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		KEEWAN000000000000000014 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		KEEWAN000000000000000015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		KEEWAN000000000000000016 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = KeewanoSample/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keewano.sample;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		KEEWAN000000000000000017 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = KeewanoSample/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keewano.sample;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		KEEWAN000000000000000012 /* Build configuration list for PBXProject "KeewanoSample" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				KEEWAN000000000000000014 /* Debug */,
+				KEEWAN000000000000000015 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		KEEWAN000000000000000013 /* Build configuration list for PBXNativeTarget "KeewanoSample" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				KEEWAN000000000000000016 /* Debug */,
+				KEEWAN000000000000000017 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		KEEWAN000000000000000006 /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		KEEWAN000000000000000007 /* KeewanoSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KeewanoSDK;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = KEEWAN00000000000000000E /* Project object */;
+}

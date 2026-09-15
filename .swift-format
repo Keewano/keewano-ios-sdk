@@ -1,0 +1,24 @@
+{
+  "version": 1,
+
+  // 4-space indent is the house style across the SDK; the toolchain default is 2.
+  "indentation": { "spaces": 4 },
+
+  // Every file under Platform/ is wrapped whole in `#if canImport(UIKit)`. With this on,
+  // swift-format wants each of those file bodies indented one extra level — 452 findings
+  // that say nothing about the code.
+  "indentConditionalCompilationBlocks": false,
+
+  // 120, not the default 100: the SDK's comment blocks and log strings are written to it.
+  "lineLength": 120,
+
+  "rules": {
+    // Constants are UPPER_SNAKE_CASE here (DISK_USAGE_LIMIT, SEND_THRESHOLD, ...), which
+    // this rule reads as a violation.
+    "AlwaysUseLowerCamelCase": false,
+
+    // `stateLock.lock(); defer { stateLock.unlock() }; return _userConsentState` — the
+    // lock-and-return one-liners are deliberate and read better on one line.
+    "DoNotUseSemicolons": false
+  }
+}
