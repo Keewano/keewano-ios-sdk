@@ -6,11 +6,15 @@ import XCTest
 
 @testable import KeewanoSDK
 
+// `NavigationStack`, `NavigationPath` and `navigationDestination(for:)` arrived in iOS 16; the SDK
+// supports iOS 15, so everything that touches them is gated and the test skips itself below that.
+@available(iOS 16, *)
 private final class NavModel: ObservableObject { @Published var path = NavigationPath() }
 private struct Destination: View {
     let name: String
     var body: some View { Text(name).navigationTitle(name) }
 }
+@available(iOS 16, *)
 private struct RootScreen: View {
     @ObservedObject var model: NavModel
     var body: some View {
@@ -70,6 +74,8 @@ final class KSwiftUINavigationTest: XCTestCase {
             i += 1
             guard i + length <= bytes.count else { break }
             if id == KEvents.WINDOW_OPEN {
+                // A slice of [UInt8], not Data; the rule's failable suggestion buys nothing here.
+                // swiftlint:disable:next optional_data_string_conversion
                 names.append(String(decoding: bytes[i..<(i + length)], as: UTF8.self))
             }
             i += length
@@ -78,6 +84,8 @@ final class KSwiftUINavigationTest: XCTestCase {
     }
 
     func testASwiftUIPushReportsTheDestination() throws {
+        guard #available(iOS 16, *) else { throw XCTSkip("NavigationStack needs iOS 16") }
+
         // Port 9 (discard) is closed, so nothing this test buffers can leave the machine.
         KeewanoSDK.initialize(config: KeewanoConfig(apiKey: "test-key", endpoint: "https://127.0.0.1:9/in"))
         let d = try XCTUnwrap(KeewanoSDK._testDispatcher(), "initialize should have built a dispatcher")

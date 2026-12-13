@@ -75,7 +75,8 @@ final class KWindowTrackerTest: XCTestCase {
 
     /// Generic arguments are dropped so one screen cannot split into many buckets. `NavigationStack`
     /// is the honest answer here: its first type argument is the path type, not a view.
-    func testGenericContainersReportTheirBaseNameOnly() {
+    func testGenericContainersReportTheirBaseNameOnly() throws {
+        guard #available(iOS 16, *) else { throw XCTSkip("NavigationStack needs iOS 16") }
         let stack = UIHostingController(rootView: NavigationStack { ProfileView() })
         XCTAssertEqual("NavigationStack", KWindowTracker.name(of: stack))
     }
@@ -144,11 +145,14 @@ final class KWindowTrackerTest: XCTestCase {
     /// Whatever shape the root view has, the name must stay short and free of generic punctuation —
     /// otherwise it is neither readable in a report nor stable as a grouping key.
     func testEveryNameIsShortAndFreeOfGenericSyntax() throws {
-        let hosts: [UIViewController] = [
+        var hosts: [UIViewController] = [
             UIHostingController(rootView: ProfileView()),
             UIHostingController(rootView: ProfileView().padding()),
-            UIHostingController(rootView: NavigationStack { ProfileView() }),
         ]
+        // `NavigationStack` arrived in iOS 16; below that the other two shapes still get checked.
+        if #available(iOS 16, *) {
+            hosts.append(UIHostingController(rootView: NavigationStack { ProfileView() }))
+        }
         for vc in hosts {
             let name = try XCTUnwrap(KWindowTracker.name(of: vc))
             XCTAssertFalse(name.contains("<"), name)

@@ -67,7 +67,7 @@ enum KPlatformHooks {
     static func startProcessExitReporting(storage: KStorage, report: @escaping (String) -> Void) {
         #if canImport(MetricKit)
         guard exitReporter == nil else { return }
-        // MetricKit diagnostic payloads need iOS 14, which the iOS 18 deployment floor guarantees —
+        // MetricKit diagnostic payloads need iOS 14, which the iOS 15 deployment floor guarantees —
         // no availability check required.
         let reporter = KProcessExitReporter(storage: storage, report: report)
         exitReporter = reporter

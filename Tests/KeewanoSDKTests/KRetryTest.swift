@@ -28,7 +28,7 @@ final class KRetryTest: XCTestCase {
         b.data.writeUInt32(UInt32(endTime))
         b.data.writeUInt16(KEvents.BUTTON_CLICK)
         b.data.writeString(String(repeating: "x", count: 40))
-        _ = KSerializer.saveToFile(b, "\(workDir!)/\(endTime)_\(num).kwub")
+        _ = KSerializer.saveToFile(b, "\(workDir!)/\(endTime)_\(num)_\(KGuid.fromUInt64(1).wireHex).kwub")
     }
 
     private func makeDispatcher(_ transport: FakeTransport, consent: UserConsentState = .notRequired)
@@ -69,7 +69,8 @@ final class KRetryTest: XCTestCase {
 
         XCTAssertEqual(KEventDispatcher.MAX_BATCH_ATTEMPTS, fake.sendCount)
         XCTAssertEqual(1, d._testPendingCount())  // the marker keeps the slot rather than vanishing
-        XCTAssertEqual(KEvents.BATCH_DROPPED, firstEventId(inFileAt: "\(workDir!)/1000_0.kwub"))
+        XCTAssertEqual(
+            KEvents.BATCH_DROPPED, firstEventId(inFileAt: "\(workDir!)/1000_0_\(KGuid.fromUInt64(1).wireHex).kwub"))
     }
 
     func testUnreachableNeverCountsTowardDrop() {
@@ -85,7 +86,8 @@ final class KRetryTest: XCTestCase {
         XCTAssertEqual(KEventDispatcher.MAX_BATCH_ATTEMPTS * 2, fake.sendCount)
         XCTAssertEqual(1, d._testPendingCount())
         // Still the original event — an offline stretch must never turn into data loss.
-        XCTAssertEqual(KEvents.BUTTON_CLICK, firstEventId(inFileAt: "\(workDir!)/1000_0.kwub"))
+        XCTAssertEqual(
+            KEvents.BUTTON_CLICK, firstEventId(inFileAt: "\(workDir!)/1000_0_\(KGuid.fromUInt64(1).wireHex).kwub"))
     }
 
     func testAcceptedBatchIsDeletedAndQueueDrains() {

@@ -76,6 +76,9 @@ extension KDeviceInfo {
         // `sysctlbyname` reports a NUL-terminated C string; drop the terminator (and anything after
         // it) before decoding, since `String(decoding:)` would otherwise keep it as a real character.
         let bytes = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        // `bytes` is [UInt8], not the Data this rule is about, and its failable suggestion would turn
+        // this lossy-but-total decode into a nil the caller does not handle.
+        // swiftlint:disable:next optional_data_string_conversion
         return String(decoding: bytes, as: UTF8.self)
     }
 
@@ -90,9 +93,17 @@ extension KDeviceInfo {
         let english = Locale(identifier: "en")
         let preferred = Locale.preferredLanguages.first ?? Locale.current.identifier
         // `Locale.languageCode` was deprecated in iOS 16 in favour of the structured `language`
-        // property. Both yield the bare code ("en" from "en-US"), so the SYSTEM_LANG payload is
-        // unchanged — which matters, since its format is part of the backend contract.
-        guard let code = Locale(identifier: preferred).language.languageCode?.identifier else { return "" }
+        // property, which does not exist on iOS 15. Both yield the bare code ("en" from "en-US"), so
+        // the SYSTEM_LANG payload is the same on every version — which matters, since its format is
+        // part of the backend contract.
+        let locale = Locale(identifier: preferred)
+        let code: String?
+        if #available(iOS 16, *) {
+            code = locale.language.languageCode?.identifier
+        } else {
+            code = locale.languageCode
+        }
+        guard let code else { return "" }
         return english.localizedString(forLanguageCode: code) ?? ""
     }
 }

@@ -39,6 +39,10 @@ final class KGuid: Equatable, CustomStringConvertible, Sendable {
         return s
     }
 
+    /// The 16 wire bytes as 32 lower-case hex digits, no dashes. Names an install id inside a local
+    /// batch file name (see `KBatchQueue.filename`), in the same form as the Android SDK.
+    var wireHex: String { wire.map(KGuid.hex2).joined() }
+
     static func == (lhs: KGuid, rhs: KGuid) -> Bool { lhs.wire == rhs.wire }
 
     // MARK: - Factories
@@ -80,6 +84,20 @@ final class KGuid: Equatable, CustomStringConvertible, Sendable {
         return KGuid(wire: bytes)
     }
 
+    /// Inverse of `wireHex`. Nil unless `hex` is exactly 32 hex digits — it is parsed from file names
+    /// on disk, so anything else is someone else's file, not an error.
+    static func fromWireHex(_ hex: String) -> KGuid? {
+        let digits = Array(hex.utf8)
+        guard digits.count == 32 else { return nil }
+        var bytes = [UInt8]()
+        bytes.reserveCapacity(16)
+        for i in stride(from: 0, to: 32, by: 2) {
+            guard let hi = hexValue(digits[i]), let lo = hexValue(digits[i + 1]) else { return nil }
+            bytes.append(hi << 4 | lo)
+        }
+        return KGuid(wire: bytes)
+    }
+
     // MARK: - Hex helpers
 
     private static let hexChars = Array("0123456789abcdef")
@@ -87,6 +105,15 @@ final class KGuid: Equatable, CustomStringConvertible, Sendable {
     private static func hex2(_ b: UInt8) -> String {
         let v = Int(b)
         return String([hexChars[v >> 4], hexChars[v & 0xF]])
+    }
+
+    private static func hexValue(_ c: UInt8) -> UInt8? {
+        switch c {
+        case UInt8(ascii: "0")...UInt8(ascii: "9"): return c - UInt8(ascii: "0")
+        case UInt8(ascii: "a")...UInt8(ascii: "f"): return c - UInt8(ascii: "a") + 10
+        case UInt8(ascii: "A")...UInt8(ascii: "F"): return c - UInt8(ascii: "A") + 10
+        default: return nil
+        }
     }
 
     private static func hex4(_ v: UInt32) -> String {

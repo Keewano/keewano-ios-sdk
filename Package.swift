@@ -4,13 +4,13 @@ import PackageDescription
 let package = Package(
     name: "KeewanoSDK",
     platforms: [
-        .iOS("18.0"),
+        .iOS("15.0"),
         // macOS is not a shipping target — it is how we build and unit-test the core off-device.
-        // Pinned to the iOS floor's contemporary (macOS 15 ↔ iOS 18) on purpose: it keeps the compiler
+        // Pinned to the iOS floor's contemporary (macOS 12 ↔ iOS 15) on purpose: it keeps the compiler
         // rejecting any API newer than the iOS deployment target when building off-device, which is how
         // the post-Linux availability bugs were caught. **Keep these two in step** — pinning macOS
         // higher than the iOS contemporary silently disables that check.
-        .macOS("15.0"),
+        .macOS("12.0"),
     ],
     products: [
         .library(name: "KeewanoSDK", targets: ["KeewanoSDK"]),

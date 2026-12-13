@@ -136,65 +136,9 @@ final class KEventDispatcherTest: XCTestCase {
         XCTAssertEqual(expected, bytes)
     }
 
-    /// The counter is updated in memory synchronously but written to disk by the send thread. This
-    /// checks both halves: the file appears once the loop runs, and a *fresh* dispatcher on the same
-    /// directory reads it back — so the repeat is numbered `(#2)` across "launches".
-    func testOnboardingCounterIsPersistedByDeferredWrite() throws {
-        let dir = workDir + "/onboarding"
-        let counterFile = (dir as NSString).appendingPathComponent("onboarding.counters")
-        let fake = FakeTransport(result: .unreachable)
-
-        do {
-            let d = KEventDispatcher(
-                workingDirectory: dir,
-                endpoint: "https://example.test",
-                appSecret: "token",
-                initialConsent: .notRequired,
-                installId: KGuid.newGuid(),
-                initialUserId: KGuid.empty,
-                dataSessionId: KGuid.newGuid(), now: { [ts] in ts },
-                network: fake,
-                startSendThread: false,
-                flushIntervalMs: 100
-            )
-            defer { d.stop() }
-            d.reportOnboardingMilestone("tutorial")  // updates the counter in memory, marks it dirty
-            XCTAssertFalse(
-                FileManager.default.fileExists(atPath: counterFile),
-                "the write is deferred: nothing on disk before the send thread runs")
-            d._testStartSendThread()
-
-            let deadline = Date().addingTimeInterval(3)
-            while Date() < deadline && !FileManager.default.fileExists(atPath: counterFile) { usleep(20_000) }
-            XCTAssertTrue(
-                FileManager.default.fileExists(atPath: counterFile),
-                "the send thread should persist the counter via flushDeferredWrites")
-        }
-
-        // A fresh dispatcher on the same directory must read the persisted count, so the repeat is (#2).
-        let d2 = KEventDispatcher(
-            workingDirectory: dir,
-            endpoint: "https://example.test",
-            appSecret: "token",
-            initialConsent: .notRequired,
-            installId: KGuid.newGuid(),
-            initialUserId: KGuid.empty,
-            dataSessionId: KGuid.newGuid(), now: { [ts] in ts },
-            network: fake,
-            startSendThread: false
-        )
-        defer { d2.stop() }
-        d2.reportOnboardingMilestone("tutorial")
-        let (bytes, _) = d2._testSnapshotInBatch()
-
-        let repeated = Array("tutorial (#2)".utf8)
-        let expected = tsLE + u16(KEvents.ONBOARDING_MILESTONE) + [UInt8(repeated.count)] + repeated
-        XCTAssertEqual(expected, bytes)
-    }
-
     /// `markAsTestUser` has to stick across launches — a QA device marked once must keep its data out
-    /// of production. Like the onboarding counters the write is deferred to the send thread, so this
-    /// checks the whole path: deferred write, re-read at init, then out as the `K-Tester` value.
+    /// of production. The write is deferred to the send thread, so this checks the whole path:
+    /// deferred write, re-read at init, then out as the `K-Tester` value.
     func testTheTestUserNameSurvivesARestartAndReachesTheTransport() throws {
         let dir = workDir + "/testuser"
         let markerFile = (dir as NSString).appendingPathComponent("test_user.info")
@@ -210,8 +154,7 @@ final class KEventDispatcherTest: XCTestCase {
                 initialUserId: KGuid.empty,
                 dataSessionId: KGuid.newGuid(), now: { [ts] in ts },
                 network: fake,
-                startSendThread: false,
-                flushIntervalMs: 100
+                startSendThread: false
             )
             defer { d.stop() }
             d.setTestUserName("qa-alice")
@@ -273,17 +216,15 @@ final class KEventDispatcherTest: XCTestCase {
         XCTAssertEqual([], dispatcher._testSnapshotInBatch().bytes)
     }
 
-    func testOnboardingMilestoneDeduplicatesWithOccurrenceSuffix() {
+    /// A repeated milestone goes out under the same name each time: the SDK does not number repeats.
+    func testRepeatedOnboardingMilestoneIsSentVerbatim() {
         dispatcher.reportOnboardingMilestone("tutorial")
         dispatcher.reportOnboardingMilestone("tutorial")
         let (bytes, _) = dispatcher._testSnapshotInBatch()
 
-        // First: "tutorial"; second: "tutorial (#2)". Each prefixed by ts + ONBOARDING_MILESTONE.
-        let first = Array("tutorial".utf8)
-        let second = Array("tutorial (#2)".utf8)
-        var expected = tsLE + u16(KEvents.ONBOARDING_MILESTONE) + [UInt8(first.count)] + first
-        expected += tsLE + u16(KEvents.ONBOARDING_MILESTONE) + [UInt8(second.count)] + second
-        XCTAssertEqual(expected, bytes)
+        let name = Array("tutorial".utf8)
+        let one = tsLE + u16(KEvents.ONBOARDING_MILESTONE) + [UInt8(name.count)] + name
+        XCTAssertEqual(one + one, bytes)
     }
 
     /// The platform layer holds an OS background assertion while the final flush runs, and needs to
@@ -313,15 +254,26 @@ final class KEventDispatcherTest: XCTestCase {
         XCTAssertFalse(dispatcher.onAppBackground(), "no in-memory data means no assertion is needed")
     }
 
-    /// Events below the 1 KB send threshold must reach disk on their own, within the flush interval —
-    /// otherwise a grace-period-less kill (Swift trap, OOM/watchdog SIGKILL) would lose them, launch
-    /// metadata included. Uses a tiny interval and an unreachable transport (so the flushed batch is
-    /// not deleted after an upload attempt), and buffers the event before starting the loop so the
-    /// assertion doesn't race the thread's first idle wait.
-    func testSmallEventsAreFlushedPeriodically() throws {
-        let dir = workDir + "/periodic"
-        let fake = FakeTransport(result: .unreachable)
-        let d = KEventDispatcher(
+    /// Persistence is driven by the app lifecycle, not a timer: an event below the 1 KB send threshold
+    /// stays in RAM while the app is in the foreground — waiting past the old 5 s flush interval must
+    /// not write a file — and reaches disk once the app backgrounds. Uses an unreachable transport so
+    /// the flushed batch is not deleted after an upload attempt.
+    func testASmallBatchStaysInMemoryUntilTheAppIsPaused() throws {
+        let dir = workDir + "/lifecycle"
+        let d = makeOfflineDispatcher(dir)
+        defer { d.stop() }
+
+        d.reportButtonClick("hi")  // small: well under SEND_THRESHOLD, so it never signals a send
+        Thread.sleep(forTimeInterval: 6)
+        XCTAssertEqual(0, batchFiles(dir).count, "a sub-threshold batch must not be flushed on a timer")
+
+        XCTAssertTrue(d.onAppBackground(), "the buffered event needs background time")
+        XCTAssertTrue(d.waitForBackgroundFlush(timeout: .now() + 5), "flush should complete")
+        XCTAssertEqual(1, batchFiles(dir).count, "backgrounding should persist the buffered event")
+    }
+
+    private func makeOfflineDispatcher(_ dir: String) -> KEventDispatcher {
+        KEventDispatcher(
             workingDirectory: dir,
             endpoint: "https://example.test",
             appSecret: "token",
@@ -329,23 +281,12 @@ final class KEventDispatcherTest: XCTestCase {
             installId: KGuid.newGuid(),
             initialUserId: KGuid.empty,
             dataSessionId: KGuid.newGuid(), now: { [ts] in ts },
-            network: fake,
-            startSendThread: false,
-            flushIntervalMs: 100
+            network: FakeTransport(result: .unreachable)
         )
-        defer { d.stop() }
+    }
 
-        d.reportButtonClick("hi")  // small: well under SEND_THRESHOLD, so it never signals a send
-        d._testStartSendThread()
-
-        let deadline = Date().addingTimeInterval(3)
-        var found = false
-        while Date() < deadline {
-            let names = (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []
-            if names.contains(where: { $0.hasSuffix(".kwub") }) { found = true; break }
-            usleep(20_000)  // 20 ms
-        }
-        XCTAssertTrue(found, "a sub-threshold event should be flushed to disk within the flush interval")
+    private func batchFiles(_ dir: String) -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).filter { $0.hasSuffix(".kwub") }
     }
 
     func testConsentGrantThenWithdrawFromAnyState() {

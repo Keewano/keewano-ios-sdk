@@ -126,9 +126,10 @@
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<!--
-		  DispatchTime.now().uptimeNanoseconds (mach_absolute_time) in KEventDispatcher's send loop,
-		  used to time the flush interval. 35F9.1 is exactly that: measuring elapsed time between
-		  events inside the app. A monotonic clock is required here — the wall clock can jump.
+		  DispatchTime.now().uptimeNanoseconds (mach_absolute_time), the dispatcher's default nanoClock.
+		  When the ingress answers 429/503, KBatchUploader holds off uploads for the server-given
+		  interval and times it with that clock. 35F9.1 is exactly that: measuring elapsed time inside
+		  the app. A monotonic clock is required — the wall clock can jump.
 		-->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
@@ -139,7 +140,7 @@
 			</array>
 		</dict>
 		<!--
-		  FileManager.attributesOfItem(atPath:) in KEventDispatcher.loadUnsentBatchesList, to total the
+		  FileManager.attributesOfItem(atPath:) in KBatchQueue.scan, to total the
 		  size of pending .kwub batches against the 50 MB disk cap. Only the size is read, but the API
 		  is on Apple's list whichever key you take from it, and stat(2) is on the same list — so there
 		  is no unlisted way to size a file. All paths are inside the app container.

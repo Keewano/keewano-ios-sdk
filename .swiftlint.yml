@@ -5,10 +5,9 @@
 # deliberately wider than the format job's (Sources Tests): Package.swift and the sample
 # app are linted here and nowhere else.
 #
-# Only two categories are disabled below: rules that contradict swift-format, which
-# rewrites these files in place and therefore has to win, and one demonstrable false
-# positive. Everything the SDK genuinely violates is left enabled and failing — see the
-# note at the bottom.
+# One rule is disabled, as noise. Two more are configured so they agree with swift-format,
+# which rewrites these files in place and therefore has to win. A single false positive is
+# suppressed at its call site rather than here.
 
 # SwiftPM's generated test-runner sources land here, and SwiftLint has no reason to have
 # an opinion about code the toolchain wrote: 57 findings, none actionable. The CI lint job
@@ -16,41 +15,26 @@
 # after a `swift build`.
 excluded:
   - .build
+  # Written by keewano-codegen, whose header asks linters to skip it: its gzip blob is one long line.
+  - Sample/KeewanoSample/KeewanoCustomEvents.Generated.swift
 
 disabled_rules:
-  # --- Contradicts swift-format -------------------------------------------------------
-  # swift-format's MultiLineTrailingComma adds a trailing comma to every wrapped literal;
-  # this rule removes it. `swift format --in-place` is what actually edits the files, so
-  # it owns comma placement. (Also why Package.swift keeps its trailing commas: it is
-  # linted here but never formatted, and one convention beats two.)
-  - trailing_comma
-
-  # Same conflict, opposite direction: when a condition or signature wraps, swift-format
-  # puts the opening brace on its own line and this rule wants it back on the previous
-  # one. Verified by applying this rule's fix and re-running the formatter, which
-  # reversed all three sites.
-  - opening_brace
-
-  # --- False positive -----------------------------------------------------------------
-  # Fires on `String(decoding: bytes[...], as: UTF8.self)` in KEventDispatcher, where
-  # `bytes` is [UInt8] and not Data, so this is not the Data -> String conversion the rule
-  # is about. Its suggested `String(bytes:encoding:)` is failable and would turn today's
-  # lossy-but-total decode into a nil that the call site does not handle.
-  - optional_data_string_conversion
-
   # --- Noise --------------------------------------------------------------------------
   # 211 findings, all of them short locals in the binary codec and the dispatcher (d, b,
   # ds, n, fm, fh, t). Enabled it buries every other finding in this file.
   - identifier_name
 
-# Left ENABLED and currently FAILING, deliberately — the pipeline should carry this debt
-# in the open rather than in a threshold:
-#
-#   file_length            KEventDispatcher.swift 1222/1000, KeewanoSDK.swift 645/400
-#   type_body_length       KEventDispatcher 796/350, KeewanoSDK 376/350
-#   function_body_length   KEventDispatcher:576 53/50, SampleViewController:15 53/50
-#   cyclomatic_complexity  KEventDispatcher:576 15/10
-#   todo                   3 deliberate design notes
-#
-# Splitting those two files is a real refactor of the .kwub wire-format code and belongs
-# in its own ticket, not in the MR that adopts the CI component.
+# swift-format's MultiLineTrailingComma adds a trailing comma to every wrapped collection
+# literal, so require it rather than forbid it. (Package.swift is linted here but never
+# formatted, which is why it carries the commas by hand.)
+trailing_comma:
+  mandatory_comma: true
+
+# When a condition, signature or type header wraps, swift-format puts the opening brace on its
+# own line. Accept that layout; the rule still checks every other brace.
+opening_brace:
+  ignore_multiline_statement_conditions: true
+  ignore_multiline_function_signatures: true
+  ignore_multiline_type_headers: true
+
+# Every enabled rule passes, and CI runs this with --strict, so a warning fails the job too.

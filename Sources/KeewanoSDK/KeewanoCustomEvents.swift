@@ -11,7 +11,7 @@ import Foundation
 ///
 /// A `version` of 0 means "no custom events" and short-circuits all custom-event work, which is also
 /// what you get by not passing a set at all.
-public struct KeewanoCustomEventSet {
+public struct KeewanoCustomEventSet: Sendable {
 
     /// Backend-known version/hash of this mapping (sent as `K-CustomEventHash`).
     public let version: UInt32
@@ -79,6 +79,11 @@ public enum KeewanoCodegen {
     /// A signed 32-bit payload.
     public static func reportCustomEvent(_ eventId: Int, _ value: Int32) {
         KeewanoSDK.reportCustomEvent(eventId, value)
+    }
+
+    /// A signed 32-bit payload taken as `Int`, so an out-of-range value is dropped with a log, not trapped.
+    public static func reportCustomEventInt(_ eventId: Int, _ value: Int) {
+        KeewanoSDK.reportCustomEventInt(eventId, value)
     }
 
     /// An unsigned payload, written as `uint32` on the wire. Generated wrappers taking `UInt32` widen

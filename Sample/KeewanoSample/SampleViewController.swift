@@ -63,6 +63,12 @@ final class SampleViewController: UIViewController {
             self.present(modal, animated: true)
         }
 
+        addErrorButtons()
+        addIdentityButtons()
+        addCustomEventButtons()
+    }
+
+    private func addErrorButtons() {
         addButton("Log Error", id: "log_error") {
             KeewanoSDK.logError("Sample manual error at \(Date().timeIntervalSince1970)")
             self.show("Error logged")
@@ -80,11 +86,23 @@ final class SampleViewController: UIViewController {
             // The simulator does not produce MetricKit payloads, so this only shows up on device.
             Thread.sleep(forTimeInterval: 10)
         }
+    }
 
+    private func addIdentityButtons() {
         addButton("Show Install Id", id: "show_install_id") {
             self.show("installId: \(KeewanoSDK.installId() ?? "not initialized")")
         }
 
+        addButton("Reset State (anonymize)", id: "reset_state") {
+            // Synchronous and writes to disk: keep it off the main thread.
+            Task {
+                await Task.detached { KeewanoSDK.resetState() }.value
+                self.show("New installId: \(KeewanoSDK.installId() ?? "not initialized")")
+            }
+        }
+    }
+
+    private func addCustomEventButtons() {
         addButton("Save World Custom Event", id: "save_world") {
             KeewanoSDK.reportSaveWorld()
             self.show("Save World Custom Event")
@@ -93,6 +111,16 @@ final class SampleViewController: UIViewController {
         addButton("Solve Hunger Custom Event", id: "solve_hunger") {
             KeewanoSDK.reportSolveHunger(true)
             self.show("Solve Hunger Custom Event")
+        }
+
+        addButton("Score Delta Custom Event", id: "score_delta") {
+            KeewanoSDK.reportScoreDelta(-5)
+            self.show("Score Delta Custom Event")
+        }
+
+        addButton("Difficulty Multiplier Custom Event", id: "difficulty_multiplier") {
+            KeewanoSDK.reportDifficultyMultiplier(1.25)
+            self.show("Difficulty Multiplier Custom Event")
         }
     }
 

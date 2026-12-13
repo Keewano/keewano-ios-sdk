@@ -55,4 +55,18 @@ final class KGuidTest: XCTestCase {
             XCTAssertEqual(0x80, bytes[8] & 0xC0, "variant bits must be 10")
         }
     }
+
+    /// `wireHex` names install ids inside batch file names, so it must round-trip exactly and match the
+    /// Android SDK's form: the 16 wire bytes as 32 lower-case hex digits, no dashes.
+    func testWireHexRoundTripsAndRejectsAnythingElse() {
+        let g = KGuid.newGuid()
+        XCTAssertEqual(32, g.wireHex.count)
+        XCTAssertEqual(g, KGuid.fromWireHex(g.wireHex))
+        XCTAssertEqual(g, KGuid.fromWireHex(g.wireHex.uppercased()))
+        // fromUInt64 puts the value little-endian in the last 8 wire bytes.
+        XCTAssertEqual("00000000000000000a00000000000000", KGuid.fromUInt64(0xA).wireHex)
+        for bad in ["", "0a", String(repeating: "0", count: 31), String(repeating: "g", count: 32), g.description] {
+            XCTAssertNil(KGuid.fromWireHex(bad), "'\(bad)' must not parse")
+        }
+    }
 }

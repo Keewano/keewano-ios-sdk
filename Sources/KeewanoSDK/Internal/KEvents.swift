@@ -32,7 +32,7 @@ enum KEvents {
     static let WINDOW_OPEN: UInt16 = 22
     static let WINDOW_CLOSE: UInt16 = 23
     static let ITEMS_EXCHANGE: UInt16 = 24
-    static let DAY_IN_GAME_STARTED: UInt16 = 25
+    static let DAY_SINCE_REGISTRATION_STARTED: UInt16 = 25
     static let COUNTRY: UInt16 = 26
 
     static let APP_PAUSE: UInt16 = 28
@@ -81,7 +81,6 @@ enum KEvents {
 
     static let AD_OFFERED_PLACEMENT: UInt16 = 78
     static let AD_OFFERED_TYPE: UInt16 = 79
-    // TODO: add more predefined events
 }
 
 /// Reason for dropping a batch of events.

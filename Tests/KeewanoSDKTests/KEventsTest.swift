@@ -15,6 +15,7 @@ final class KEventsTest: XCTestCase {
         XCTAssertEqual(13, KEvents.ERROR_MSG)
         XCTAssertEqual(14, KEvents.LOW_MEM_WARNING)
         XCTAssertEqual(20, KEvents.BUTTON_CLICK)
+        XCTAssertEqual(25, KEvents.DAY_SINCE_REGISTRATION_STARTED)
         XCTAssertEqual(28, KEvents.APP_PAUSE)
         XCTAssertEqual(29, KEvents.APP_RESUME)
         XCTAssertEqual(34, KEvents.PLATFORM)

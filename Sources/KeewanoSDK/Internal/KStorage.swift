@@ -11,9 +11,8 @@ final class UserIdentifiers {
 }
 
 /// Small persistence layer for durable, cross-launch SDK state: the install/user identifiers, the
-/// consent decision, the one-shot "reported pre-SDK registration" marker, and the three state files
-/// that live in the dispatcher's work folder (the custom-event set, the onboarding counters and the
-/// QA test-user marker).
+/// consent decision, the one-shot "reported pre-SDK registration" marker, and the two state files
+/// that live in the dispatcher's work folder (the custom-event set and the QA test-user marker).
 ///
 /// All writes are atomic (write-temp-then-rename via `KFiles.atomicWrite`) so a crash mid-write can
 /// never corrupt state, and a write that fails is logged rather than silently discarded.
@@ -148,15 +147,14 @@ final class KStorage {
 
     // MARK: - Work-folder state files
 
-    // The three files below are addressed by full path and are `static` for that reason: they live in
+    // The two files below are addressed by full path and are `static` for that reason: they live in
     // the dispatcher's work folder (`<baseDir>/batches`), not in this instance's `baseDir`, and the
-    // dispatcher already serialises access to them under its own `swapLock` — the per-file locks above
-    // would guard nothing.
+    // dispatcher touches them only at init and from its send thread — the per-file locks above would
+    // guard nothing.
     //
     // Every load path degrades to "no saved state" rather than failing, and that is affordable: the
-    // cost is one re-registration of the custom-event set, an onboarding milestone reported as `x`
-    // instead of `x (#2)`, or a QA device's uploads rejoining the production stream. No user data
-    // rides on any of them.
+    // cost is one re-registration of the custom-event set, or a QA device's uploads rejoining the
+    // production stream. No user data rides on either of them.
 
     /// On-disk record for the custom-event set. Deliberately a separate type from `CustomEventSet` so
     /// that refactoring the in-memory type cannot silently change the file format.
@@ -199,46 +197,6 @@ final class KStorage {
             eventCount: record.eventCount,
             gzipData: [UInt8](record.gzipData)
         )
-    }
-
-    /// Loads the per-milestone onboarding occurrence counts, or an empty map when there is nothing
-    /// readable on disk. A plist decodes all-or-nothing, so a truncated file can never yield a
-    /// half-populated map, and a value of the wrong type rejects the file rather than being skipped.
-    ///
-    /// Reads through `PropertyListSerialization` rather than `PropertyListDecoder` — the one place in
-    /// this file that does. This runs on the **caller's** thread under the dispatcher's `swapLock`, on
-    /// the first `reportOnboardingMilestone` of the process, which is the busiest stretch of a new
-    /// user's session. `Codable` costs 2-3x here for nothing: the payload is a flat `String -> Int` map
-    /// with no structure worth type-checking. The custom-event set above keeps `Codable` because it
-    /// loads on the send thread, where the same overhead is invisible.
-    ///
-    /// The values are converted through `NSNumber` rather than cast straight to `[String: Int64]`: the
-    /// direct cast leans on bridging that is dependable on Darwin but less so in
-    /// swift-corelibs-foundation, and the engine is meant to keep building and testing off-device.
-    static func loadOnboardingCounters(_ filename: String) -> [String: Int64] {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: filename)),
-            let object = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
-            let dict = object as? [String: Any]
-        else { return [:] }
-
-        var map = [String: Int64](minimumCapacity: dict.count)
-        for (key, value) in dict {
-            guard let number = value as? NSNumber else { return [:] }
-            map[key] = number.int64Value
-        }
-        return map
-    }
-
-    /// Persists the onboarding occurrence counts. Called from the send thread's deferred-write pass,
-    /// never from the reporting thread — so unlike the load above this side keeps `PropertyListEncoder`,
-    /// which is type-safe and needs no bridging assumptions. Both APIs speak the same binary plist, and
-    /// `KStorageTest` pins that what this writes is what `loadOnboardingCounters` reads.
-    static func saveOnboardingCounters(_ filename: String, _ map: [String: Int64]) {
-        do {
-            try KFiles.atomicWrite(filename, try binaryPlistEncoder().encode(map))
-        } catch {
-            KLog.error("Failed to persist the onboarding counters: \(error)")
-        }
     }
 
     /// Loads the QA tester name, or nil when this install is not marked as a test user.

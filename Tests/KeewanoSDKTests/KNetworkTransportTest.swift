@@ -11,10 +11,12 @@ private final class StubURLProtocol: URLProtocol {
 
     /// What the next request should do: return `statusCode`, or fail outright when it is nil.
     nonisolated(unsafe) static var statusCode: Int? = 200
+    nonisolated(unsafe) static var retryAfter: String?
     nonisolated(unsafe) static var requestCount = 0
 
-    static func reset(statusCode: Int?) {
+    static func reset(statusCode: Int?, retryAfter: String? = nil) {
         self.statusCode = statusCode
+        self.retryAfter = retryAfter
         requestCount = 0
     }
 
@@ -28,7 +30,8 @@ private final class StubURLProtocol: URLProtocol {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
             return
         }
-        let response = HTTPURLResponse(url: url, statusCode: code, httpVersion: "HTTP/1.1", headerFields: nil)!
+        let headers = StubURLProtocol.retryAfter.map { ["Retry-After": $0] }
+        let response = HTTPURLResponse(url: url, statusCode: code, httpVersion: "HTTP/1.1", headerFields: headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocolDidFinishLoading(self)
     }
@@ -73,9 +76,28 @@ final class KNetworkTransportTest: XCTestCase {
 
     /// Non-2xx *with* a response is a refusal: retryable, and it counts toward the drop budget.
     func testNon2xxIsRejectedNotAnOutage() {
-        for code in [400, 401, 403, 404, 429, 500, 503] {
+        for code in [400, 401, 403, 404, 413, 500, 502] {
             StubURLProtocol.reset(statusCode: code)
             XCTAssertEqual(.rejected, makeNetwork().sendBatch(batch(), testUser: nil), "status \(code)")
+        }
+    }
+
+    /// 429 and 503 ask every client to slow down: throttled, carrying the `Retry-After` wait.
+    func testThrottleStatusesCarryTheRetryAfterWait() {
+        for code in [429, 503] {
+            StubURLProtocol.reset(statusCode: code, retryAfter: "5")
+            guard case .throttled(let waitMs?) = makeNetwork().sendBatch(batch(), testUser: nil) else {
+                return XCTFail("status \(code) must be throttled with a wait")
+            }
+            XCTAssertTrue((5_000...6_000).contains(waitMs), "status \(code): \(waitMs) ms")
+        }
+    }
+
+    /// A throttle without a usable `Retry-After` is still throttled; the dispatcher picks the wait.
+    func testThrottleWithoutAUsableRetryAfterCarriesNoWait() {
+        for header in [nil, "Wed, 21 Oct 2015 07:28:00 GMT"] {
+            StubURLProtocol.reset(statusCode: 429, retryAfter: header)
+            XCTAssertEqual(.throttled(throttleWaitMs: nil), makeNetwork().sendBatch(batch(), testUser: nil))
         }
     }
 
@@ -111,6 +133,20 @@ final class KNetworkTransportTest: XCTestCase {
             let lookup = makeNetwork().getCustomEventIds(42)
             XCTAssertFalse(lookup.hasMapping, "status \(code)")
             XCTAssertFalse(lookup.needToRegister, "status \(code)")
+            XCTAssertFalse(lookup.isThrottled, "status \(code)")
+        }
+    }
+
+    /// The lookup goes through the same gateway as batches, so a 429/503 is a throttle with its wait.
+    func testLookupThrottleStatusesCarryTheRetryAfterWait() {
+        for code in [429, 503] {
+            StubURLProtocol.reset(statusCode: code, retryAfter: "5")
+            let lookup = makeNetwork().getCustomEventIds(42)
+            XCTAssertTrue(lookup.isThrottled, "status \(code)")
+            XCTAssertFalse(lookup.hasMapping, "status \(code)")
+            XCTAssertFalse(lookup.needToRegister, "status \(code)")
+            guard let waitMs = lookup.throttleWaitMs else { return XCTFail("status \(code) must carry a wait") }
+            XCTAssertTrue((5_000...6_000).contains(waitMs), "status \(code): \(waitMs) ms")
         }
     }
 
@@ -119,21 +155,33 @@ final class KNetworkTransportTest: XCTestCase {
     func testRegistrationSucceedsOnlyOn200Or201() {
         for code in [200, 201] {
             StubURLProtocol.reset(statusCode: code)
-            XCTAssertTrue(
-                makeNetwork().registerCustomEvents(version: 7, eventCount: 3, gzipData: [1, 2, 3]),
+            XCTAssertEqual(
+                .accepted, makeNetwork().registerCustomEvents(version: 7, eventCount: 3, gzipData: [1, 2, 3]),
                 "status \(code)")
         }
         for code in [202, 204, 400, 500] {
             StubURLProtocol.reset(statusCode: code)
-            XCTAssertFalse(
-                makeNetwork().registerCustomEvents(version: 7, eventCount: 3, gzipData: [1, 2, 3]),
+            XCTAssertEqual(
+                .rejected, makeNetwork().registerCustomEvents(version: 7, eventCount: 3, gzipData: [1, 2, 3]),
                 "status \(code)")
+        }
+    }
+
+    func testRegistrationThrottleStatusesCarryTheRetryAfterWait() {
+        for code in [429, 503] {
+            StubURLProtocol.reset(statusCode: code, retryAfter: "5")
+            let result = makeNetwork().registerCustomEvents(version: 7, eventCount: 3, gzipData: [1, 2, 3])
+            guard case .throttled(let waitMs?) = result else {
+                return XCTFail("status \(code) must be throttled with a wait")
+            }
+            XCTAssertTrue((5_000...6_000).contains(waitMs), "status \(code): \(waitMs) ms")
         }
     }
 
     func testRegistrationFailureIsReportedWhenThereIsNoResponse() {
         StubURLProtocol.reset(statusCode: nil)
-        XCTAssertFalse(makeNetwork().registerCustomEvents(version: 7, eventCount: 3, gzipData: [1, 2, 3]))
+        XCTAssertEqual(
+            .unreachable, makeNetwork().registerCustomEvents(version: 7, eventCount: 3, gzipData: [1, 2, 3]))
     }
 
     /// An endpoint string `URL(string:)` cannot parse at all disables uploads rather than crashing,

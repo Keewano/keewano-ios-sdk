@@ -9,7 +9,7 @@ import MetricKit
 /// runtime trap, a fatal signal, or an OOM kill).
 ///
 /// The source is MetricKit: the OS delivers an `MXDiagnosticPayload` on a **later launch**
-/// describing what went wrong. Diagnostic payloads arrived in iOS 14, well below this SDK's iOS 18
+/// describing what went wrong. Diagnostic payloads arrived in iOS 14, well below this SDK's iOS 15
 /// floor, so no availability check is needed.
 ///
 /// Two things to know when verifying this:
@@ -84,11 +84,13 @@ extension KProcessExitReporter: MXMetricManagerSubscriber {
             if millis > newest { newest = millis }
             if millis <= lastReported { continue }
 
-            let diagnostics: [MXDiagnostic] =
-                (payload.crashDiagnostics ?? [])
-                + (payload.hangDiagnostics ?? [])
-                + (payload.cpuExceptionDiagnostics ?? [])
-                + (payload.diskWriteExceptionDiagnostics ?? [])
+            // Built step by step: as one chained `??`/`+` expression, Swift 6.2 gives up
+            // type-checking it and the file fails to compile.
+            var diagnostics: [MXDiagnostic] = []
+            if let crashes = payload.crashDiagnostics { diagnostics += crashes as [MXDiagnostic] }
+            if let hangs = payload.hangDiagnostics { diagnostics += hangs as [MXDiagnostic] }
+            if let cpu = payload.cpuExceptionDiagnostics { diagnostics += cpu as [MXDiagnostic] }
+            if let disk = payload.diskWriteExceptionDiagnostics { diagnostics += disk as [MXDiagnostic] }
 
             for diagnostic in diagnostics {
                 if let msg = Self.message(for: diagnostic, timestampMillis: millis) {

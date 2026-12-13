@@ -23,6 +23,7 @@ enum KLog {
 
     // The format string is a literal and the message is built by the SDK itself, never by a remote
     // source, so `%{public}@` is safe and keeps the text readable instead of collapsing to <private>.
+    static func debug(_ message: String) { os_log("%{public}@", log: log, type: .debug, message) }
     static func info(_ message: String) { os_log("%{public}@", log: log, type: .info, message) }
     static func warn(_ message: String) { os_log("%{public}@", log: log, type: .default, message) }
     static func error(_ message: String) { os_log("%{public}@", log: log, type: .error, message) }
@@ -31,6 +32,7 @@ enum KLog {
     static func warn_private(_ message: String) { os_log("%{private}@", log: log, type: .default, message) }
     static func error_private(_ message: String) { os_log("%{private}@", log: log, type: .error, message) }
     #else
+    static func debug(_ message: String) { print("[KeewanoSDK] DEBUG: \(message)") }
     static func info(_ message: String) { print("[KeewanoSDK] INFO: \(message)") }
     static func warn(_ message: String) { print("[KeewanoSDK] WARN: \(message)") }
     static func error(_ message: String) { print("[KeewanoSDK] ERROR: \(message)") }

@@ -62,7 +62,7 @@ final class KThreadMarkerTest: XCTestCase {
         let d = KEventDispatcher(
             workingDirectory: dir, endpoint: "https://example.test", appSecret: "t",
             initialConsent: .notRequired, installId: KGuid.newGuid(), initialUserId: KGuid.empty,
-            dataSessionId: KGuid.newGuid(), network: fake, startSendThread: false, flushIntervalMs: 50)
+            dataSessionId: KGuid.newGuid(), network: fake, startSendThread: false)
         defer {
             d.stop()
             try? FileManager.default.removeItem(atPath: dir)
@@ -80,8 +80,8 @@ final class KThreadMarkerTest: XCTestCase {
 
     /// The send thread is replaced on every foreground, and the replacement has to be marked too.
     ///
-    /// This is the path that was missed once already: `spawnSendThread` marks the thread it creates,
-    /// but `onAppForeground` builds a *fresh* `JoinableThread` that ends in `sendThreadFunc()`. Without
+    /// This is the path that was missed once already: `KSendThread.start` marks the thread it creates,
+    /// but `onAppForeground` builds a *fresh* `JoinableThread` that ends in the same loop. Without
     /// its own mark the send loop comes back unmarked — and since apps background constantly, it would
     /// spend most of a real session that way.
     func testTheRestartedSendThreadIsMarked() throws {
@@ -91,13 +91,13 @@ final class KThreadMarkerTest: XCTestCase {
         let d = KEventDispatcher(
             workingDirectory: dir, endpoint: "https://example.test", appSecret: "t",
             initialConsent: .notRequired, installId: KGuid.newGuid(), initialUserId: KGuid.empty,
-            dataSessionId: KGuid.newGuid(), network: fake, flushIntervalMs: 50)
+            dataSessionId: KGuid.newGuid(), network: fake)
         defer {
             d.stop()
             try? FileManager.default.removeItem(atPath: dir)
         }
 
-        // Phase 1: the thread `spawnSendThread` created.
+        // Phase 1: the thread `KSendThread.start` created.
         d.reportButtonClick("before-background")
         d.persistNow()
         d.sendNow()
@@ -130,8 +130,8 @@ final class KThreadMarkerTest: XCTestCase {
     /// The other SDK-owned thread: the one `KAutoTracker` detaches on backgrounding to run the final
     /// flush without blocking the main thread.
     ///
-    /// Observed through the dispatcher's injectable clock, which `persistNow` reaches via
-    /// `swapBatches` — so the reading is taken on whichever thread actually performed the flush,
+    /// Observed through the dispatcher's injectable clock, which `persistNow` reads to stamp the
+    /// batch it persists — so the reading is taken on whichever thread actually performed the flush,
     /// rather than on a stand-in.
     @MainActor
     func testTheBackgroundFlushThreadIsMarked() throws {

@@ -179,4 +179,28 @@ final class KStringLimitsTest: XCTestCase {
     func testAnEmptyItemListIsAccepted() {
         XCTAssertTrue(KeewanoSDK._testAcceptsItems([]))
     }
+
+    // MARK: - Pre-SDK registration date
+
+    private let now = Date(timeIntervalSince1970: 1_700_000_000)
+
+    func testAPastDateIsItsWholeSecondsSince1970() {
+        let date = Date(timeIntervalSince1970: 1_600_000_000.9)
+        XCTAssertEqual(1_600_000_000, KeewanoSDK.pastEpochSeconds(date, now: now))
+        // Toward zero, not floor: half a second before 1970 is second 0, as `Int64(_:)` gave.
+        XCTAssertEqual(0, KeewanoSDK.pastEpochSeconds(Date(timeIntervalSince1970: -0.5), now: now))
+    }
+
+    func testAFutureOrPresentDateIsRefused() {
+        XCTAssertNil(KeewanoSDK.pastEpochSeconds(now, now: now))
+        XCTAssertNil(KeewanoSDK.pastEpochSeconds(now.addingTimeInterval(60), now: now))
+    }
+
+    /// `Int64(_:)` traps on these, and a trap in a public report call takes the host app down.
+    func testADateThatDoesNotFitInt64IsRefusedNotTrapped() {
+        for interval in [Double.nan, .infinity, -.infinity, -1e30] {
+            let date = Date(timeIntervalSince1970: interval)
+            XCTAssertNil(KeewanoSDK.pastEpochSeconds(date, now: now), "\(interval)")
+        }
+    }
 }

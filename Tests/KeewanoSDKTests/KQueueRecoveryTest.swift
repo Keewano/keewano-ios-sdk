@@ -46,7 +46,7 @@ final class KQueueRecoveryTest: XCTestCase {
 
     /// A previous process left batches on disk; this one must not reuse their numbers.
     ///
-    /// Batch files are named `<batchEndTime>_<batchNum>.kwub`. Restarting the counter at 0 each
+    /// Batch files are named `<batchEndTime>_<batchNum>_<installIdHex>.kwub`. Restarting the counter at 0 each
     /// launch let a new batch land on an existing filename and silently overwrite it — a window that
     /// opens precisely during a crash loop, when the unsent file holds the crash being diagnosed.
     func testBatchNumbersContinuePastFilesLeftByAPreviousProcess() {
@@ -80,15 +80,17 @@ final class KQueueRecoveryTest: XCTestCase {
         XCTAssertEqual(4, Set(batchFiles()).count, "filenames must be unique")
     }
 
-    /// The work folder also holds non-batch files the SDK owns (`test_user.info`,
-    /// `onboarding.counters`, `<version>.map.gz`) plus anything else that ends up there. None of it
-    /// may be mistaken for a batch.
+    /// The work folder also holds non-batch files the SDK owns (`test_user.info`, `<version>.map.gz`),
+    /// files older SDK versions left behind (`onboarding.counters`) and anything else that ends up
+    /// there. None of it may be mistaken for a batch.
     func testNonBatchFilesInTheWorkFolderAreIgnored() throws {
         for junk in ["test_user.info", "onboarding.counters", "42.map.gz", "notes.txt", "1000_0.kwub.tmp"] {
             try Data("junk".utf8).write(to: URL(fileURLWithPath: "\(workDir!)/\(junk)"))
         }
-        // A .kwub whose name doesn't parse as <endTime>_<num> must also be skipped.
-        try Data("junk".utf8).write(to: URL(fileURLWithPath: "\(workDir!)/not-a-batch-name.kwub"))
+        // A .kwub whose name doesn't parse as <endTime>_<num>_<installIdHex> must also be skipped.
+        for name in ["not-a-batch-name.kwub", "1000_0_not-hex.kwub", "1000_0_1_2.kwub"] {
+            try Data("junk".utf8).write(to: URL(fileURLWithPath: "\(workDir!)/\(name)"))
+        }
 
         let d = makeDispatcher()
         XCTAssertEqual(0, d._testPendingCount(), "only well-named .kwub files count as batches")
@@ -102,7 +104,8 @@ final class KQueueRecoveryTest: XCTestCase {
     /// than retrying a file that can never be sent.
     func testAnUnparseableBatchFileIsDeletedAndTheQueueMovesPast() throws {
         // A correctly-named file whose contents are not a valid frame.
-        try Data([0xDE, 0xAD, 0xBE, 0xEF]).write(to: URL(fileURLWithPath: "\(workDir!)/900_0.kwub"))
+        try Data([0xDE, 0xAD, 0xBE, 0xEF]).write(
+            to: URL(fileURLWithPath: "\(workDir!)/900_0_\(KGuid.fromUInt64(1).wireHex).kwub"))
 
         let transport = FakeTransport(result: .accepted)
         let d = makeDispatcher(transport)
@@ -114,7 +117,7 @@ final class KQueueRecoveryTest: XCTestCase {
 
         XCTAssertEqual(0, d._testPendingCount(), "both the corrupt file and the good batch are gone")
         XCTAssertFalse(
-            FileManager.default.fileExists(atPath: "\(workDir!)/900_0.kwub"),
+            FileManager.default.fileExists(atPath: "\(workDir!)/900_0_\(KGuid.fromUInt64(1).wireHex).kwub"),
             "the corrupt file should have been deleted, not left to retry forever")
         XCTAssertEqual(1, transport.sendCount, "only the parseable batch is uploaded")
     }
